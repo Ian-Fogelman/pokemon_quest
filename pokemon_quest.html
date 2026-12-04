@@ -282,6 +282,204 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--sun); out
 }
 .pts-flash { animation: pts-flash .55s ease-out; }
 
+/* Adventure map */
+.adv-strip {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px;
+  background: color-mix(in srgb, var(--area) 14%, var(--paper)); border: 2px solid color-mix(in srgb, var(--area) 55%, var(--line));
+}
+.adv-icon { font-size: 1.7rem; line-height: 1; flex: none; }
+.adv-info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.adv-name { font: 800 1rem/1.1 var(--display); color: var(--ink); }
+.adv-bar { height: 8px; border-radius: 99px; background: var(--paper); overflow: hidden; border: 1px solid var(--line); }
+.adv-fill { height: 100%; background: var(--area); border-radius: 99px; transition: width .5s ease; }
+.adv-label { font-size: .78rem; font-weight: 800; color: var(--muted); }
+.adv-map { flex: none; padding: 6px 12px; }
+.card[data-area] { border-color: color-mix(in srgb, var(--card-area) 45%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--card-area) 9%, var(--paper)) 0, var(--paper) 220px); }
+.card[data-area="forest"] { --card-area: #3f9d5a; }
+.card[data-area="beach"] { --card-area: #e0a73a; }
+.card[data-area="sea"] { --card-area: #2f7fd1; }
+.card[data-area="cave"] { --card-area: #7a5fa8; }
+.card[data-area="desert"] { --card-area: #c98a3c; }
+.card[data-area="volcano"] { --card-area: #d9503a; }
+.card[data-area="mountain"] { --card-area: #5a6fd6; }
+
+.map-overlay {
+  position: fixed; inset: 0; z-index: 220; background: rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.map-panel {
+  width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
+  border-radius: 22px; border: 2px solid var(--line); padding: 20px 16px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, #3f9d5a 14%, var(--paper)) 0%,
+    color-mix(in srgb, #e0a73a 14%, var(--paper)) 18%,
+    color-mix(in srgb, #2f7fd1 14%, var(--paper)) 34%,
+    color-mix(in srgb, #7a5fa8 14%, var(--paper)) 50%,
+    color-mix(in srgb, #c98a3c 14%, var(--paper)) 66%,
+    color-mix(in srgb, #d9503a 14%, var(--paper)) 82%,
+    color-mix(in srgb, #5a6fd6 14%, var(--paper)) 100%);
+  box-shadow: 0 8px 48px rgba(0,0,0,.35); animation: dex-in .28s cubic-bezier(.2,.8,.4,1);
+}
+.map-head { text-align: center; margin-bottom: 6px; }
+.map-head h2 { margin: 0 0 2px; font: 800 1.6rem/1 var(--display); color: var(--leaf); }
+.map-head p { margin: 0; color: var(--muted); font-weight: 700; font-size: .9rem; }
+.map-trail { position: relative; margin-top: 14px; }
+.map-path { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-path path { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 4; stroke-dasharray: 2 10; stroke-linecap: round; }
+.map-node {
+  position: absolute; transform: translate(-50%, -50%); width: 150px;
+  display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none;
+  color: var(--ink); cursor: pointer; text-align: center;
+}
+.map-dot {
+  position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--area) 35%, #fff), var(--area));
+  border: 4px solid var(--paper); box-shadow: 0 3px 0 color-mix(in srgb, var(--area) 60%, #000), 0 6px 14px -4px rgba(0,0,0,.4);
+  transition: transform .15s;
+}
+.map-node:not(.locked):hover .map-dot, .map-node:not(.locked):focus-visible .map-dot { transform: scale(1.08); }
+.map-emoji { font-size: 1.9rem; line-height: 1; }
+.map-star { position: absolute; top: -8px; right: -8px; font-size: 1.2rem; }
+.map-name { font: 800 .95rem/1.1 var(--display); background: var(--paper); padding: 2px 8px; border-radius: 99px; }
+.map-status { font-size: .72rem; font-weight: 800; color: var(--muted); background: color-mix(in srgb, var(--paper) 85%, transparent); padding: 0 6px; border-radius: 99px; }
+.map-node.locked { cursor: default; }
+.map-node.locked .map-dot { background: var(--line); box-shadow: none; filter: grayscale(1); }
+.map-node.locked .map-name { color: var(--muted); }
+.map-node.cleared .map-dot { border-color: #f3bd47; }
+.map-node.current .map-dot { animation: map-pulse 1.6s ease-in-out infinite; }
+.map-node.new .map-dot { animation: map-unlock .9s cubic-bezier(.2,1.4,.4,1), map-pulse 1.6s ease-in-out .9s infinite; }
+@keyframes map-pulse { 50% { box-shadow: 0 3px 0 color-mix(in srgb, var(--area) 60%, #000), 0 0 0 10px color-mix(in srgb, var(--area) 30%, transparent); } }
+@keyframes map-unlock { 0% { transform: scale(.3) rotate(-30deg); } 100% { transform: none; } }
+.map-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.sb-emoji { width: 76px; height: 76px; flex: none; display: grid; place-items: center; font-size: 3rem; line-height: 1; }
+.streak-banner.area-banner { border-color: var(--area); }
+.area-banner .sb-title { color: var(--area); }
+@media (max-width: 480px) {
+  .map-node { width: 128px; }
+  .map-dot { width: 56px; height: 56px; }
+  .map-emoji { font-size: 1.6rem; }
+  .adv-strip { padding: 6px 8px; gap: 8px; }
+  .adv-icon { font-size: 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-node.current .map-dot, .map-node.new .map-dot { animation: none; }
+}
+
+/* Interlude events (fishing, memory) */
+.fish, .memo { display: grid; gap: 10px; text-align: center; }
+.ev-title { margin: 0; font: 800 1.4rem/1.1 var(--display); color: var(--leaf); }
+.ev-sub { margin: 0; color: var(--muted); font-weight: 700; min-height: 1.5em; }
+.ev-skip { justify-self: center; }
+.ev-out { margin: 0; font: 800 1.15rem var(--display); color: var(--berry); opacity: 0; transform: scale(.8); transition: opacity .2s, transform .3s cubic-bezier(.2,1.6,.4,1); }
+.ev-out.show { opacity: 1; transform: none; }
+
+.fish-pond {
+  position: relative; height: 270px; border-radius: 20px; overflow: hidden; cursor: pointer;
+  background: radial-gradient(ellipse at 50% 65%, #5fb6e8 0%, #2f86c9 55%, #1f5f99 100%);
+  border: 3px solid #3d8b4f; box-shadow: inset 0 0 0 8px #7cc46a; touch-action: manipulation; user-select: none;
+}
+.fish-pad { position: absolute; width: 54px; height: 34px; border-radius: 50%; background: #4fa35a; }
+.fish-pad::after { content: ""; position: absolute; right: 6px; top: 12px; width: 18px; height: 10px; background: inherit; filter: brightness(.85); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.fish-pad.p1 { left: 12%; top: 20%; } .fish-pad.p2 { right: 10%; bottom: 18%; transform: scale(.8) rotate(30deg); }
+.fish-line { position: absolute; left: 50%; top: 0; width: 2px; height: 0; background: rgba(255,255,255,.8); transform: translateX(-50%); transition: height .5s ease-out; }
+.fish-pond.cast .fish-line { height: 55%; }
+.fish-bob { position: absolute; left: 50%; top: 18%; width: 30px; height: 30px; transform: translate(-50%, -50%); opacity: 0; transition: top .5s ease-out, opacity .2s; }
+.fish-bob span { display: block; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(180deg, #e8505c 50%, #fff 50%); border: 2px solid #2a2a2a; }
+.fish-bob.in { top: 58%; opacity: 1; }
+.fish-bob.in span { animation: bob-float 1.6s ease-in-out infinite; }
+.fish-bob.nibble span { animation: bob-nibble .35s ease-in-out; }
+.fish-bob.bite span { animation: bob-bite .25s ease-in-out infinite; }
+.fish-bob.in::after { content: ""; position: absolute; left: 50%; top: 70%; width: 64px; height: 16px; transform: translateX(-50%); border-radius: 50%; border: 2px solid rgba(255,255,255,.55); animation: ripple 1.8s ease-out infinite; }
+.fish-alert { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(0); font-size: 3.2rem; line-height: 1; transition: transform .15s cubic-bezier(.2,1.8,.4,1); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+.fish-alert.show { transform: translate(-50%, -50%) scale(1); }
+.fish-catch { position: absolute; left: 50%; top: 60%; width: 120px; height: 120px; object-fit: contain; transform: translate(-50%, 0) scale(.2); opacity: 0; pointer-events: none; }
+.fish-pond.caught .fish-catch { animation: fish-jump 1.1s cubic-bezier(.3,1.3,.5,1) forwards; }
+.fish-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fish-casts { font-weight: 800; color: var(--muted); }
+.fish-btn { flex: 1; max-width: 220px; font-size: 1.3rem; padding: 14px 20px; }
+.fish-btn:disabled { opacity: .55; }
+.kid-mode .fish-btn { font-size: 1.5rem; padding: 18px 24px; }
+@keyframes bob-float { 50% { transform: translateY(-4px); } }
+@keyframes bob-nibble { 30% { transform: translateY(5px); } 60% { transform: translateY(-2px); } }
+@keyframes bob-bite { 0%, 100% { transform: translateY(6px) rotate(-10deg); } 50% { transform: translateY(14px) rotate(10deg); } }
+@keyframes ripple { from { transform: translateX(-50%) scale(.4); opacity: 1; } to { transform: translateX(-50%) scale(1.6); opacity: 0; } }
+@keyframes fish-jump { 0% { transform: translate(-50%, 0) scale(.2); opacity: 0; } 30% { opacity: 1; } 60% { transform: translate(-50%, -150px) scale(1) rotate(-10deg); opacity: 1; } 100% { transform: translate(-50%, -120px) scale(1) rotate(0); opacity: 1; } }
+
+.memo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.memo-card { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; perspective: 600px; }
+.memo-back, .memo-front {
+  position: absolute; inset: 0; border-radius: 14px; display: grid; place-items: center;
+  backface-visibility: hidden; transition: transform .35s ease;
+}
+.memo-back { background: linear-gradient(135deg, var(--leaf), color-mix(in srgb, var(--leaf) 60%, #000)); border: 3px solid var(--paper); box-shadow: 0 2px 0 var(--line); }
+.memo-back svg { width: 46%; height: 46%; opacity: .9; }
+.memo-front { background: var(--paper); border: 3px solid var(--line); transform: rotateY(180deg); grid-template-rows: 1fr auto; padding: 4px; gap: 0; }
+.memo-front img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.memo-front span { font: 800 .6rem/1.1 var(--body); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.memo-card.up .memo-back { transform: rotateY(180deg); }
+.memo-card.up .memo-front { transform: rotateY(360deg); }
+.memo-card.matched .memo-front { border-color: #f3bd47; background: color-mix(in srgb, #f3bd47 18%, var(--paper)); }
+.memo-bar { display: flex; justify-content: center; gap: 18px; font-weight: 800; color: var(--muted); }
+.memo-timer { height: 10px; border-radius: 99px; background: var(--sky); border: 2px solid var(--line); overflow: hidden; }
+.memo-timer-fill { height: 100%; background: var(--leaf); border-radius: 99px; transition: width .2s linear; }
+.memo-timer-fill.urgent { background: var(--berry); }
+.memo-bar b { color: var(--ink); }
+@media (max-width: 480px) { .fish-pond { height: 230px; } .ev-title { font-size: 1.2rem; } .memo-grid { gap: 6px; } }
+@media (prefers-reduced-motion: reduce) {
+  .fish-bob span, .fish-bob.in::after, .fish-pond.caught .fish-catch { animation: none; }
+  .fish-pond.caught .fish-catch { opacity: 1; transform: translate(-50%, -120px) scale(1); }
+  .memo-back, .memo-front { transition: none; }
+}
+
+/* Poké Ball throw */
+.toss { display: grid; gap: 10px; text-align: center; }
+.toss-title { margin: 0; font: 800 1.4rem/1.1 var(--display); color: var(--berry); }
+.toss-sub { margin: 0; color: var(--muted); font-weight: 700; }
+.toss-field {
+  position: relative; height: 290px; border-radius: 20px; overflow: hidden; cursor: pointer;
+  background: linear-gradient(180deg, #bfe6ff 0%, #e4f6ff 55%, #a8dc8f 56%, #7cc46a 100%);
+  border: 3px solid var(--line); touch-action: manipulation; user-select: none;
+}
+.toss-ring {
+  position: absolute; left: 50%; top: 40%; width: var(--ring); height: 170px;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  border: 4px dashed rgba(255,255,255,.95); background: rgba(255,255,255,.18);
+  display: grid; place-items: center;
+}
+.toss-ring-inner { width: var(--ring); height: var(--ring); border-radius: 50%; border: 3px solid #f3bd47; background: rgba(243,189,71,.25); }
+.toss-mon {
+  position: absolute; left: 50%; top: 40%; width: 120px; height: 120px; object-fit: contain;
+  transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 4px rgba(0,0,0,.25));
+}
+.toss-mon.absorbed { animation: toss-absorb .45s ease-in forwards; }
+.toss-mon.hop { animation: toss-hop .5s ease-out; }
+.toss-ball { position: absolute; left: 50%; top: 88%; width: 46px; height: 46px; transform: translate(-50%, -50%); pointer-events: none; }
+.toss-ball svg { width: 100%; height: 100%; display: block; }
+.toss-ball.wobble svg { animation: toss-wobble .5s ease-in-out; transform-origin: 50% 90%; }
+.toss-ball.caught svg { animation: toss-caught .5s ease-out forwards; }
+.toss-call {
+  position: absolute; left: 0; right: 0; top: 8px; margin: 0; opacity: 0; transform: scale(.6);
+  font: 800 1.6rem var(--display); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 0 12px rgba(0,0,0,.25);
+  transition: opacity .15s, transform .25s cubic-bezier(.2,1.6,.4,1); pointer-events: none;
+}
+.toss-call.show { opacity: 1; transform: none; }
+.toss-call.good { color: #fff6c9; }
+.toss-call.big { font-size: 2.2rem; }
+.toss-call.miss { color: #ffe1e4; }
+.toss-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.toss-balls { display: flex; gap: 6px; min-height: 28px; }
+.toss-balls svg { width: 28px; height: 28px; }
+.toss-btn { flex: 1; max-width: 220px; font-size: 1.3rem; padding: 14px 20px; }
+.toss-btn:disabled { opacity: .55; }
+.kid-mode .toss-btn { font-size: 1.5rem; padding: 18px 24px; }
+.toss-result { margin: 0; font-weight: 800; color: var(--berry); }
+@keyframes toss-absorb { 0% { filter: brightness(1); } 40% { filter: brightness(8) saturate(0); transform: translate(-50%,-50%) scale(1); } 100% { filter: brightness(8) saturate(0); transform: translate(-50%,-50%) scale(0); opacity: 0; } }
+@keyframes toss-hop { 40% { transform: translate(-50%, calc(-50% - 26px)) rotate(-8deg); } }
+@keyframes toss-wobble { 25% { transform: rotate(-22deg); } 75% { transform: rotate(22deg); } }
+@keyframes toss-caught { 50% { transform: scale(1.25); filter: drop-shadow(0 0 10px #fff6c9); } 100% { transform: scale(1); filter: drop-shadow(0 0 6px #f3bd47); } }
+@media (max-width: 480px) { .toss-field { height: 250px; } .toss-mon { width: 100px; height: 100px; } .toss-title { font-size: 1.2rem; } }
+@media (prefers-reduced-motion: reduce) { .toss-mon.hop, .toss-ball.wobble svg { animation: none; } }
+
 /* Shiny encounters + sparkle hunt */
 .hunt { display: grid; gap: 10px; text-align: center; }
 .hunt-title { margin: 0; font: 800 1.45rem/1.1 var(--display); color: #b8860b; }
@@ -398,10 +596,10 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
   header { gap: 8px; }
   h1 { font-size: 1.7rem; }
   .tag { display: none; }
-  .header-btns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; }
+  .header-btns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; width: 100%; }
   .header-btns .iconbtn {
     flex-direction: column; justify-content: center; gap: 2px;
-    padding: 6px 2px; border-radius: 14px; font-size: .68rem; line-height: 1.1; min-width: 0;
+    padding: 6px 1px; border-radius: 14px; font-size: .62rem; line-height: 1.1; min-width: 0;
   }
   .header-btns .iconbtn svg, #dexBtn svg { width: 20px; height: 20px; }
   .score { gap: 6px; }
@@ -570,6 +768,10 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
           <circle cx="12" cy="12" r="3.2" fill="white" stroke="#2a2a2a" stroke-width="2"/>
         </svg>
         <span>Pokédex</span>
+      </button>
+      <button class="iconbtn" id="mapBtn" type="button" aria-pressed="false" aria-label="Adventure map">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+        <span>Map</span>
       </button>
       <button class="iconbtn" id="musicBtn" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>
@@ -740,6 +942,170 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
     </div>`;
   }
 
+  // ---------- adventure map ----------
+  // Seven areas; each Pokémon lives in the area of its primary type (all 151 covered once).
+  // Catch AREA_GOAL in an area to clear it and unlock the next; find them all to master it.
+  const AREAS = [
+    { key: "forest",   name: "Whispering Forest", icon: "🌲", types: ["Grass", "Bug"],                  color: "#3f9d5a", blurb: "Grass and Bug Pokémon hide in the trees." },
+    { key: "beach",    name: "Sunny Beach",       icon: "🏖️", types: ["Normal", "Fairy"],         color: "#e0a73a", blurb: "Normal and Fairy Pokémon play in the sand." },
+    { key: "sea",      name: "Deep Blue Sea",     icon: "🌊", types: ["Water", "Ice"],                  color: "#2f7fd1", blurb: "Water and Ice Pokémon swim below the waves." },
+    { key: "cave",     name: "Echo Cave",         icon: "🦇", types: ["Rock", "Ghost", "Poison"],       color: "#7a5fa8", blurb: "Rock, Ghost and Poison Pokémon lurk in the dark." },
+    { key: "desert",   name: "Dusty Desert",      icon: "🏜️", types: ["Ground", "Fighting"],      color: "#c98a3c", blurb: "Ground and Fighting Pokémon roam the dunes." },
+    { key: "volcano",  name: "Ember Volcano",     icon: "🌋", types: ["Fire"],                          color: "#d9503a", blurb: "Fire Pokémon love the heat." },
+    { key: "mountain", name: "Thunder Peak",      icon: "🏔️", types: ["Electric", "Psychic", "Dragon"], color: "#5a6fd6", blurb: "Electric, Psychic and Dragon Pokémon rule the summit." }
+  ];
+  const AREA_GOAL = 5;
+  const AREA_CLEAR_BONUS = 10;
+  const AREA_MASTER_BONUS = 25;
+  const adv = Object.assign({ unlocked: 1, found: {}, current: null }, store.get("adventure", {}));
+  const saveAdv = () => store.set("adventure", adv);
+  const areaByKey = (k) => AREAS.find((a) => a.key === k) || null;
+  const areaPool = (a) => POKEMON.filter((x) => a.types.includes(x.type1));
+  const areaFound = (a) => adv.found[a.key] || [];
+  const activeArea = () => (!h2h && adv.current ? areaByKey(adv.current) : null);
+
+  function paintAdventure() {
+    $("mapBtn").setAttribute("aria-pressed", !!adv.current);
+  }
+
+  // Called from finish() on a solo win in adventure mode. Returns what to celebrate.
+  function recordAdventureCatch(p) {
+    const a = activeArea();
+    if (!a || !a.types.includes(p.type1)) return null;
+    const list = adv.found[a.key] || (adv.found[a.key] = []);
+    if (list.includes(p.id)) return null;
+    list.push(p.id);
+    const idx = AREAS.indexOf(a);
+    let result = null;
+    if (list.length === AREA_GOAL) {
+      const next = AREAS[idx + 1] || null;
+      if (next && adv.unlocked < idx + 2) adv.unlocked = idx + 2;
+      score.points += AREA_CLEAR_BONUS;
+      result = { kind: "clear", area: a, next };
+    }
+    if (list.length === areaPool(a).length) {
+      score.points += AREA_MASTER_BONUS;
+      result = { kind: "master", area: a, next: result ? result.next : null };
+    }
+    saveAdv();
+    return result;
+  }
+
+  function celebrateArea(res) {
+    const a = res.area;
+    const last = AREAS.indexOf(a) === AREAS.length - 1;
+    launchConfetti(true);
+    setTimeout(() => launchConfetti(true), 600);
+    if (settings.sfx) fanfare(res.kind === "master" ? 6 : 4);
+    const title = res.kind === "master" ? `${a.name} mastered!` : `${a.name} cleared!`;
+    const cheer = res.kind === "master"
+      ? `You found every Pokémon here! +${AREA_MASTER_BONUS} points`
+      : res.next
+      ? `${res.next.icon} ${res.next.name} unlocked! +${AREA_CLEAR_BONUS} points`
+      : last ? `Adventure complete! +${AREA_CLEAR_BONUS} points` : `+${AREA_CLEAR_BONUS} points`;
+    const old = document.querySelector(".streak-banner");
+    if (old) old.remove();
+    const el = document.createElement("div");
+    el.className = "streak-banner area-banner";
+    el.style.setProperty("--area", a.color);
+    el.setAttribute("role", "status");
+    el.innerHTML = `<div class="sb-emoji" aria-hidden="true">${a.icon}</div>
+      <div><p class="sb-count">${res.kind === "master" ? "⭐ Area master" : "🗺️ Area cleared"}</p><p class="sb-title">${esc(title)}</p><p class="sb-cheer">${esc(cheer)}</p></div>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add("out"), 3600);
+    setTimeout(() => el.remove(), 4100);
+  }
+
+  function adventureStrip(a) {
+    const found = areaFound(a).length, total = areaPool(a).length;
+    const cleared = found >= AREA_GOAL;
+    const pct = cleared ? (found / total) * 100 : (found / AREA_GOAL) * 100;
+    const label = cleared
+      ? (found === total ? `⭐ Mastered · ${found}/${total} found` : `✓ Cleared · ${found}/${total} found`)
+      : `Catch ${AREA_GOAL - found} more to clear · ${found}/${AREA_GOAL}`;
+    return `<div class="adv-strip" style="--area:${a.color}">
+      <span class="adv-icon" aria-hidden="true">${a.icon}</span>
+      <div class="adv-info">
+        <div class="adv-name">${esc(a.name)}</div>
+        <div class="adv-bar"><div class="adv-fill" style="width:${Math.min(100, pct)}%"></div></div>
+        <div class="adv-label">${label}</div>
+      </div>
+      <button class="iconbtn adv-map" type="button" id="advMapBtn">Map</button>
+    </div>`;
+  }
+
+  function showMap(justUnlocked) {
+    if (h2h) return;
+    document.querySelectorAll(".map-overlay").forEach((o) => o.remove());
+    if (autoAdvanceTimer) { clearTimeout(autoAdvanceTimer); autoAdvanceTimer = null; }
+    const huntPaused = round && round.shiny && round.shiny.stage === "hunt";
+    if (huntPaused) stopSparkleHunt();
+    const fishPaused = eventActive();
+    if (fishPaused) stopFishing();
+    const rowH = 104, n = AREAS.length;
+    const pts = AREAS.map((_, i) => [i % 2 ? 72 : 28, i * rowH + rowH / 2]);
+    const path = pts.map(([x, y], i) => {
+      if (!i) return `M ${x} ${y}`;
+      const [px, py] = pts[i - 1], my = (py + y) / 2;
+      return `C ${px} ${my}, ${x} ${my}, ${x} ${y}`;
+    }).join(" ");
+    const nodes = AREAS.map((a, i) => {
+      const locked = i >= adv.unlocked;
+      const found = areaFound(a).length, total = areaPool(a).length;
+      const cleared = found >= AREA_GOAL, mastered = found === total;
+      const status = locked ? (i === adv.unlocked ? `Clear ${esc(AREAS[i - 1].name)} to unlock` : "Locked")
+        : mastered ? `⭐ Mastered · ${found}/${total}`
+        : cleared ? `✓ Cleared · ${found}/${total}`
+        : `${found}/${AREA_GOAL} to clear`;
+      const cls = ["map-node", locked ? "locked" : "", adv.current === a.key ? "current" : "",
+        cleared ? "cleared" : "", mastered ? "mastered" : "", justUnlocked === a.key ? "new" : ""].join(" ");
+      return `<button type="button" class="${cls}" data-area="${a.key}" ${locked ? "disabled" : ""}
+          style="--area:${a.color};left:${pts[i][0]}%;top:${pts[i][1]}px"
+          aria-label="${esc(a.name)}: ${locked ? "locked" : status}">
+        <span class="map-dot"><span class="map-emoji" aria-hidden="true">${locked ? "🔒" : a.icon}</span>${mastered ? '<span class="map-star" aria-hidden="true">⭐</span>' : ""}</span>
+        <span class="map-name">${esc(a.name)}</span>
+        <span class="map-status">${status}</span>
+      </button>`;
+    }).join("");
+    const clearedCount = AREAS.filter((a) => areaFound(a).length >= AREA_GOAL).length;
+    const overlay = document.createElement("div");
+    overlay.className = "map-overlay";
+    overlay.innerHTML = `<div class="map-panel" role="dialog" aria-label="Adventure map">
+        <div class="map-head">
+          <h2>Adventure Map</h2>
+          <p>Catch ${AREA_GOAL} Pokémon in an area to clear it and open the next. ${clearedCount}/${n} cleared</p>
+        </div>
+        <div class="map-trail" style="height:${n * rowH}px">
+          <svg class="map-path" viewBox="0 0 100 ${n * rowH}" preserveAspectRatio="none" aria-hidden="true">
+            <path d="${path}" vector-effect="non-scaling-stroke"/>
+          </svg>
+          ${nodes}
+        </div>
+        <div class="map-actions">
+          ${adv.current ? `<button class="iconbtn" type="button" id="mapFree">Free play</button>` : ""}
+          <button class="btn" type="button" id="mapClose">${adv.current ? "Keep exploring" : "Close"}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const close = (fresh) => {
+      overlay.remove();
+      paintAdventure();
+      if (fresh || !round || round.done) newRound();
+      else if (huntPaused || (fishPaused && eventActive())) render();
+    };
+    overlay.querySelectorAll(".map-node:not(.locked)").forEach((b) => b.onclick = () => {
+      const changed = adv.current !== b.dataset.area;
+      adv.current = b.dataset.area; saveAdv();
+      close(changed);
+    });
+    overlay.querySelector("#mapClose").onclick = () => close(false);
+    const free = overlay.querySelector("#mapFree");
+    if (free) free.onclick = () => { adv.current = null; saveAdv(); close(true); };
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(false); });
+    const target = overlay.querySelector(".map-node.new") || overlay.querySelector(".map-node.current");
+    if (target) setTimeout(() => target.scrollIntoView({ block: "center", behavior: "auto" }), 50);
+  }
+
   // ---------- shiny encounters + sparkle hunt ----------
   // ~1 in 33 solo rounds (3%) is shiny. Before guessing, tap sparkles for bonus points.
   // The hunt can't be lost: the shiny round always follows.
@@ -760,7 +1126,9 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
     const kid = settings.kidMode;
     const life = kid ? 1900 : 1300;   // how long each sparkle stays tappable
     const gap = kid ? 900 : 720;      // time between sparkles
-    card.innerHTML = `<div class="hunt">
+    const huntArea = activeArea();
+    if (huntArea) card.dataset.area = huntArea.key; else delete card.dataset.area;
+    card.innerHTML = (huntArea ? adventureStrip(huntArea) : "") + `<div class="hunt">
         <p class="hunt-title">✨ A shiny Pokémon is hiding! ✨</p>
         <p class="hunt-sub">Tap the sparkles to lure it out. Each one is a bonus point!</p>
         <div class="hunt-field" id="huntField" aria-label="Sparkle field">
@@ -783,6 +1151,7 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
       huntTimers.push(setTimeout(() => { if (round === r) render(); }, 1300));
     };
     $("huntSkip").onclick = done;
+    const hmb = $("advMapBtn"); if (hmb) hmb.onclick = () => showMap();
 
     for (let i = 0; i < HUNT_SPARKLES; i++) {
       huntTimers.push(setTimeout(() => {
@@ -809,6 +1178,389 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
     huntTimers.push(setTimeout(done, 500 + (HUNT_SPARKLES - 1) * gap + life + 200));
     // Only once audio is unlocked by an earlier tap; browsers block sound on page load.
     if (settings.sfx && ctx && ctx.state === "running") { const t = ctx.currentTime + 0.02; [76, 83, 88].forEach((m, i) => pluck(sfxBus, m, t + i * 0.12, 0.18, 1.6)); }
+  }
+
+  // ---------- Poké Ball throw ----------
+  // Sometimes after a correct solo guess: the Pokémon slides past a target ring and
+  // you tap Throw when it's inside. Bonus points for accuracy; it's always caught in the end.
+  const TOSS_CHANCE = 0.10;
+  const ballSvg = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#2a2a2a" stroke-width="2"/><path d="M1.5 12a10.5 10.5 0 0 1 21 0z" fill="#d9505c" stroke="#2a2a2a" stroke-width="2"/><line x1="1.5" y1="12" x2="22.5" y2="12" stroke="#2a2a2a" stroke-width="2.5"/><circle cx="12" cy="12" r="3.4" fill="#fff" stroke="#2a2a2a" stroke-width="2"/></svg>`;
+  let tossRaf = 0, tossTimers = [];
+
+  function stopToss() {
+    cancelAnimationFrame(tossRaf); tossRaf = 0;
+    tossTimers.forEach(clearTimeout); tossTimers = [];
+  }
+
+  function tossTone(kind) {
+    if (!settings.sfx || !ensureAudio()) return;
+    ctx.resume();
+    const t = ctx.currentTime + 0.01;
+    if (kind === "whoosh") {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.35);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      o.connect(g).connect(sfxBus); o.start(t); o.stop(t + 0.4);
+    } else if (kind === "pop") pluck(sfxBus, 88, t, 0.22, 0.5);
+    else if (kind === "wobble") pluck(sfxBus, 55, t, 0.25, 0.35);
+    else if (kind === "miss") [64, 60].forEach((m, i) => pluck(sfxBus, m, t + i * 0.1, 0.15, 0.6));
+    else if (kind === "gotcha") [72, 76, 79, 84, 88].forEach((m, i) => pluck(sfxBus, m, t + i * 0.08, 0.24, 1.4));
+  }
+
+  function renderToss(r) {
+    stopToss();
+    const tz = r.toss, kid = settings.kidMode;
+    const zones = kid ? [10, 22, 36] : [6, 14, 24];       // % from center: Excellent / Great / Nice
+    const speed = (kid ? 0.0016 : 0.0024) * (0.85 + Math.random() * 0.3);
+    const area = activeArea();
+    if (area) card.dataset.area = area.key; else delete card.dataset.area;
+    card.innerHTML = (area ? adventureStrip(area) : "") + `<div class="toss">
+        <p class="toss-title">${esc(r.p.name)} is getting away!</p>
+        <p class="toss-sub">Tap <b>Throw!</b> when it's inside the ring.</p>
+        <div class="toss-field" id="tossField">
+          <div class="toss-ring" style="--ring:${zones[2] * 2}%"><div class="toss-ring-inner" style="--ring:${(zones[0] / zones[2]) * 100}%"></div></div>
+          <img class="toss-mon" id="tossMon" src="${esc(imgSrc(r))}" alt="${esc(r.p.name)}" draggable="false">
+          <div class="toss-ball" id="tossBall">${ballSvg}</div>
+          <p class="toss-call" id="tossCall" aria-live="polite"></p>
+        </div>
+        <div class="toss-bar">
+          <span class="toss-balls" id="tossBalls" aria-label="${tz.balls} balls left">${ballSvg.repeat(tz.balls)}</span>
+          <button class="btn toss-btn" type="button" id="tossBtn">Throw!</button>
+        </div>
+      </div>`;
+    const field = $("tossField"), mon = $("tossMon"), ball = $("tossBall"), call = $("tossCall"), btn = $("tossBtn");
+    let x = 50, t0 = performance.now(), moving = true, busy = false;
+    const phase = Math.random() * Math.PI * 2;
+    const tick = (now) => {
+      if (round !== r) return;
+      if (moving) { x = 50 + 38 * Math.sin((now - t0) * speed + phase); mon.style.left = x + "%"; }
+      tossRaf = requestAnimationFrame(tick);
+    };
+    tossRaf = requestAnimationFrame(tick);
+
+    const later = (fn, ms) => tossTimers.push(setTimeout(() => { if (round === r) fn(); }, ms));
+    const say = (txt, cls) => { call.textContent = txt; call.className = "toss-call show " + (cls || ""); };
+    const finishToss = (bonus, text) => {
+      stopToss();
+      tz.bonus = bonus; tz.text = text; tz.stage = "done";
+      if (bonus) {
+        score.points += bonus; r.pts = (r.pts || 0) + bonus; paintScore();
+        const b = $("sPoints"); b.classList.remove("pts-flash"); void b.offsetWidth; b.classList.add("pts-flash");
+      }
+      render();
+    };
+
+    const throwBall = () => {
+      if (busy || tz.stage !== "throw" || tz.balls <= 0) return;
+      busy = true; moving = false; btn.disabled = true;
+      tz.balls--;
+      $("tossBalls").innerHTML = ballSvg.repeat(tz.balls);
+      const d = Math.abs(x - 50);
+      const grade = d <= zones[0] ? ["Excellent!", 3] : d <= zones[1] ? ["Great!", 2] : d <= zones[2] ? ["Nice!", 1] : null;
+      tossTone("whoosh");
+      const hitTop = 40, endX = grade ? x : x + (x < 50 ? -18 : 18);
+      const fly = ball.animate([
+        { left: "50%", top: "88%", transform: "translate(-50%,-50%) scale(1) rotate(0deg)", opacity: 1 },
+        { left: (50 + endX) / 2 + "%", top: "10%", transform: "translate(-50%,-50%) scale(.8) rotate(360deg)", opacity: 1, offset: 0.5 },
+        { left: endX + "%", top: (grade ? hitTop : 70) + "%", transform: "translate(-50%,-50%) scale(.6) rotate(720deg)", opacity: grade ? 1 : 0 }
+      ], { duration: 620, easing: "ease-in-out", fill: "forwards" });
+      fly.onfinish = () => {
+        if (round !== r) return;
+        if (grade) {
+          tossTone("pop");
+          say(grade[0], "good");
+          mon.classList.add("absorbed");
+          ball.animate([
+            { left: x + "%", top: hitTop + "%", transform: "translate(-50%,-50%) scale(.6)" },
+            { left: x + "%", top: "62%", transform: "translate(-50%,-50%) scale(.75)" }
+          ], { duration: 380, easing: "cubic-bezier(.3,1.6,.6,1)", fill: "forwards" });
+          let n = 0;
+          const wobble = () => {
+            ball.classList.remove("wobble"); void ball.offsetWidth; ball.classList.add("wobble");
+            tossTone("wobble");
+            if (++n < 3) later(wobble, 650);
+            else later(() => {
+              ball.classList.remove("wobble"); ball.classList.add("caught");
+              tossTone("gotcha"); launchConfetti(settings.kidMode);
+              say("Gotcha!", "good big");
+              later(() => finishToss(grade[1], `${grade[0].replace("!", "")} throw! +${grade[1]} bonus point${grade[1] === 1 ? "" : "s"}`), 1100);
+            }, 700);
+          };
+          later(wobble, 500);
+        } else {
+          tossTone("miss");
+          say(tz.balls ? "Missed! Try again" : "Missed!", "miss");
+          mon.classList.remove("hop"); void mon.offsetWidth; mon.classList.add("hop");
+          if (tz.balls > 0) {
+            later(() => {
+              ball.getAnimations().forEach((a) => a.cancel());
+              call.className = "toss-call";
+              moving = true; busy = false; btn.disabled = false; btn.focus({ preventScroll: true });
+            }, 800);
+          } else {
+            later(() => {
+              say("It hopped into your ball anyway!", "good");
+              mon.classList.add("absorbed");
+              tossTone("gotcha"); launchConfetti(settings.kidMode);
+              later(() => finishToss(0, `It hopped right into your ball!`), 1400);
+            }, 900);
+          }
+        }
+      };
+    };
+    btn.onclick = throwBall;
+    field.onclick = throwBall;
+    btn.focus({ preventScroll: true });
+    const amb = $("advMapBtn"); if (amb) amb.onclick = (e) => { e.stopPropagation(); showMap(); };
+  }
+
+  // ---------- interlude events: fishing + memory match ----------
+  // Rolled at the start of a solo round (never on shiny rounds), at most every other round.
+  // Both give bonus points and can't be lost; the normal round starts afterwards.
+  const FISH_CHANCE = 0.08;
+  const MEMORY_CHANCE = 0.10;
+  let roundsSinceEvent = 99;
+
+  function rollEvent() {
+    roundsSinceEvent++;
+    if (roundsSinceEvent < 3) return null;
+    const roll = Math.random();
+    let ev = null;
+    if (roll < FISH_CHANCE) ev = newFishing();
+    else if (roll < FISH_CHANCE + MEMORY_CHANCE) ev = newMemory();
+    if (ev) roundsSinceEvent = 0;
+    return ev;
+  }
+
+  // Shared end-of-event step: bank the bonus, show it briefly, then start the round.
+  function endEvent(r, bonus, line) {
+    const ev = r.event;
+    if (ev.stage === "done") return;
+    ev.stage = "done";
+    if (bonus) {
+      score.points += bonus; paintScore();
+      const b = $("sPoints"); b.classList.remove("pts-flash"); void b.offsetWidth; b.classList.add("pts-flash");
+    }
+    const out = card.querySelector(".ev-out");
+    if (out) { out.textContent = line; out.classList.add("show"); }
+    fishTimers.push(setTimeout(() => { if (round === r) render(); }, 1500));
+  }
+
+  function eventFrame(r, inner) {
+    const area = activeArea();
+    if (area) card.dataset.area = area.key; else delete card.dataset.area;
+    card.innerHTML = (area ? adventureStrip(area) : "") + inner;
+    const amb = $("advMapBtn"); if (amb) amb.onclick = () => showMap();
+  }
+
+  function evTone(notes, gap = 0.08, vol = 0.2, len = 1) {
+    if (!settings.sfx || !ensureAudio()) return;
+    ctx.resume();
+    const t = ctx.currentTime + 0.01;
+    notes.forEach((m, i) => pluck(sfxBus, m, t + i * gap, vol, len));
+  }
+
+  // ----- Fishing: cast, wait for the "!", tap fast. Faster = bigger bonus. 3 casts. -----
+  let fishTimers = [];
+  // True while fishing or memory is being played; the Pokédex and map pause it.
+  const eventActive = () => !!(round && round.event && round.event.stage === "play");
+  function stopFishing() { fishTimers.forEach((id) => { clearTimeout(id); clearInterval(id); }); fishTimers = []; }
+
+  function newFishing() {
+    const water = POKEMON.filter((x) => x.type1 === "Water");
+    return { kind: "fish", stage: "play", casts: 3, fish: water[Math.floor(Math.random() * water.length)] };
+  }
+
+  function renderFishing(r) {
+    stopFishing();
+    const ev = r.event, kid = settings.kidMode;
+    const windows = kid ? [700, 1200, 2200] : [450, 800, 1400];   // ms: +3 / +2 / +1, slower = got away
+    eventFrame(r, `<div class="fish">
+        <p class="ev-title">🎣 Fishing time!</p>
+        <p class="ev-sub" id="fishSub">Cast your line, then tap <b>Reel in!</b> the moment you see <b>❗</b></p>
+        <div class="fish-pond" id="fishPond">
+          <div class="fish-pad p1"></div><div class="fish-pad p2"></div>
+          <div class="fish-line" id="fishLine"></div>
+          <div class="fish-bob" id="fishBob"><span></span></div>
+          <div class="fish-alert" id="fishAlert" aria-hidden="true">❗</div>
+          <img class="fish-catch" id="fishCatch" src="${esc(ev.fish.image_url)}" alt="" draggable="false">
+          <p class="ev-out" aria-live="polite"></p>
+        </div>
+        <div class="fish-bar">
+          <span class="fish-casts" id="fishCasts">Casts left: <b>${ev.casts}</b></span>
+          <button class="btn fish-btn" type="button" id="fishBtn">Cast!</button>
+        </div>
+        <button class="iconbtn ev-skip" type="button" id="evSkip">Skip</button>
+      </div>`);
+    const pond = $("fishPond"), bob = $("fishBob"), alertEl = $("fishAlert"), btn = $("fishBtn"), sub = $("fishSub");
+    let phase = "ready", biteAt = 0;
+    const later = (fn, ms) => fishTimers.push(setTimeout(() => { if (round === r && ev.stage === "play") fn(); }, ms));
+    const setCasts = () => { $("fishCasts").innerHTML = `Casts left: <b>${ev.casts}</b>`; };
+
+    const cast = () => {
+      phase = "waiting";
+      btn.textContent = "Reel in!";
+      pond.classList.add("cast"); bob.className = "fish-bob in";
+      sub.innerHTML = "Wait for it… watch the bobber!";
+      evTone([60], 0, 0.18, 0.4);
+      const wait = 1600 + Math.random() * 2800;
+      // a couple of fake nibbles to keep it exciting
+      [0.35, 0.7].forEach((f) => { if (Math.random() < 0.7) later(() => { bob.classList.remove("nibble"); void bob.offsetWidth; bob.classList.add("nibble"); evTone([67], 0, 0.08, 0.2); }, wait * f); });
+      later(() => {
+        phase = "bite"; biteAt = performance.now();
+        bob.classList.add("bite"); alertEl.classList.add("show");
+        evTone([91, 96], 0.05, 0.25, 0.5);
+        later(() => { if (phase === "bite") miss("It got away!"); }, windows[2]);
+      }, wait);
+    };
+
+    const miss = (msg) => {
+      phase = "ready";
+      ev.casts--; setCasts();
+      alertEl.classList.remove("show"); bob.className = "fish-bob";
+      pond.classList.remove("cast");
+      evTone([64, 60], 0.1, 0.15, 0.6);
+      if (ev.casts > 0) { sub.innerHTML = `${msg} Cast again!`; btn.textContent = "Cast!"; }
+      else {
+        btn.disabled = true;
+        sub.innerHTML = `${msg}`;
+        endEvent(r, 0, "No bites this time. Off to the next mystery!");
+      }
+    };
+
+    const reel = () => {
+      const ms = performance.now() - biteAt;
+      const bonus = ms <= windows[0] ? 3 : ms <= windows[1] ? 2 : 1;
+      const label = bonus === 3 ? "Lightning fast!" : bonus === 2 ? "Quick catch!" : "Got one!";
+      phase = "done"; btn.disabled = true;
+      alertEl.classList.remove("show"); bob.className = "fish-bob";
+      pond.classList.add("caught");
+      evTone([72, 76, 79, 84, 88], 0.07, 0.24, 1.3);
+      launchConfetti(settings.kidMode);
+      sub.innerHTML = `${label} You fished up a <b>${esc(ev.fish.name)}</b>! (${Math.round(ms)} ms)`;
+      endEvent(r, bonus, `+${bonus} bonus point${bonus === 1 ? "" : "s"}!`);
+    };
+
+    const act = () => {
+      if (ev.stage !== "play") return;
+      if (phase === "ready") cast();
+      else if (phase === "waiting") { stopFishing(); miss("Too soon! The fish swam off."); }
+      else if (phase === "bite") reel();
+    };
+    btn.onclick = act;
+    pond.onclick = act;
+    $("evSkip").onclick = () => { stopFishing(); btn.disabled = true; endEvent(r, 0, "Maybe next time!"); };
+    btn.focus({ preventScroll: true });
+  }
+
+  // ----- Memory Match: 4x4 grid of this session's Pokémon, once per session, 60 seconds. -----
+  // Fewer flips = bigger bonus; if time runs out you still get a little for the pairs found.
+  const MEMORY_TIME = 60000;
+  let memoryPlayed = false;
+  function newMemory() {
+    if (memoryPlayed) return null;
+    // Session Pokémon first (caught, then seen, newest first), topped up at random.
+    const ids = [];
+    [...caught].reverse().concat([...seen].reverse()).forEach((id) => { if (!ids.includes(id)) ids.push(id); });
+    if (ids.length < 4) return null; // too early in the session
+    shuffle(POKEMON.map((x) => x.id)).forEach((id) => { if (ids.length < 8 && !ids.includes(id)) ids.push(id); });
+    const eight = ids.slice(0, 8);
+    eight.forEach((id) => { const im = new Image(); im.src = POKEMON.find((x) => x.id === id).image_url; });
+    memoryPlayed = true;
+    return { kind: "memory", stage: "play", deck: shuffle([...eight, ...eight]), matched: [], open: [], moves: 0, remaining: MEMORY_TIME };
+  }
+
+  function renderMemory(r) {
+    stopFishing();
+    const ev = r.event, kid = settings.kidMode;
+    if (ev.open.length >= 2) ev.open = []; // a re-render mid flip-back starts clean
+    const secs = () => Math.ceil(ev.remaining / 1000);
+    const byId = (id) => POKEMON.find((x) => x.id === id);
+    eventFrame(r, `<div class="memo">
+        <p class="ev-title">🃏 Memory Match!</p>
+        <p class="ev-sub">Find the pairs from today's adventure before time runs out!</p>
+        <div class="memo-timer" aria-hidden="true"><div class="memo-timer-fill ${ev.remaining <= 10000 ? "urgent" : ""}" id="memoFill" style="width:${(ev.remaining / MEMORY_TIME) * 100}%"></div></div>
+        <div class="memo-grid" id="memoGrid">${ev.deck.map((id, i) => {
+          const up = ev.matched.includes(id) || ev.open.includes(i);
+          const pk = byId(id);
+          return `<button type="button" class="memo-card ${up ? "up" : ""} ${ev.matched.includes(id) ? "matched" : ""}" data-i="${i}" aria-label="${up ? esc(pk.name) : "Hidden card"}">
+            <span class="memo-back" aria-hidden="true">${ballSvg}</span>
+            <span class="memo-front" aria-hidden="true"><img src="${esc(pk.image_url)}" alt="" draggable="false"><span>${esc(pk.name)}</span></span>
+          </button>`;
+        }).join("")}</div>
+        <div class="memo-bar"><span>⏱ <b id="memoTime">${secs()}</b>s</span><span>Flips: <b id="memoMoves">${ev.moves}</b></span><span>Pairs: <b id="memoPairs">${ev.matched.length}</b>/8</span></div>
+        <p class="ev-out memo-out" aria-live="polite"></p>
+        <button class="iconbtn ev-skip" type="button" id="evSkip">Skip</button>
+      </div>`);
+    const grid = $("memoGrid");
+    let locked = false;
+    const cardAt = (i) => grid.querySelector(`[data-i="${i}"]`);
+    const flip = (i, up) => { const c = cardAt(i); c.classList.toggle("up", up); c.setAttribute("aria-label", up ? byId(ev.deck[i]).name : "Hidden card"); };
+
+    const timeUp = () => {
+      locked = true; stopFishing();
+      const n = ev.matched.length, bonus = n >= 6 ? 2 : n >= 3 ? 1 : 0;
+      evTone([67, 64, 60], 0.12, 0.16, 0.8);
+      endEvent(r, bonus, `Time's up! You found ${n} pair${n === 1 ? "" : "s"}${bonus ? `. +${bonus} bonus point${bonus === 1 ? "" : "s"}` : "."}`);
+    };
+    const startClock = () => {
+      const deadline = performance.now() + ev.remaining;
+      fishTimers.push(setInterval(() => {
+        if (round !== r || ev.stage !== "play") return;
+        ev.remaining = Math.max(0, deadline - performance.now());
+        $("memoTime").textContent = secs();
+        const fill = $("memoFill");
+        fill.style.width = (ev.remaining / MEMORY_TIME) * 100 + "%";
+        if (ev.remaining <= 10000) fill.classList.add("urgent");
+        if (ev.remaining <= 0) timeUp();
+      }, 200));
+    };
+
+    // Kid Mode gets a quick peek at the whole board first; the clock starts after it.
+    if (kid && ev.moves === 0 && !ev.peeked) {
+      ev.peeked = true; locked = true;
+      grid.querySelectorAll(".memo-card").forEach((c) => c.classList.add("up"));
+      fishTimers.push(setTimeout(() => {
+        if (round !== r) return;
+        grid.querySelectorAll(".memo-card:not(.matched)").forEach((c) => c.classList.remove("up"));
+        locked = false;
+        startClock();
+      }, 2500));
+    } else {
+      startClock();
+    }
+
+    grid.onclick = (e) => {
+      const c = e.target.closest(".memo-card");
+      if (!c || locked || ev.stage !== "play") return;
+      const i = Number(c.dataset.i);
+      if (ev.open.includes(i) || ev.matched.includes(ev.deck[i])) return;
+      ev.open.push(i); flip(i, true);
+      evTone([76], 0, 0.12, 0.3);
+      if (ev.open.length < 2) return;
+      ev.moves++; $("memoMoves").textContent = ev.moves;
+      const [a, b] = ev.open;
+      if (ev.deck[a] === ev.deck[b]) {
+        ev.matched.push(ev.deck[a]); ev.open = [];
+        [a, b].forEach((k) => cardAt(k).classList.add("matched"));
+        $("memoPairs").textContent = ev.matched.length;
+        evTone([79, 84], 0.07, 0.2, 0.8);
+        if (ev.matched.length === 8) {
+          const bonus = ev.moves <= 12 ? 5 : ev.moves <= 16 ? 3 : ev.moves <= 22 ? 2 : 1;
+          stopFishing();
+          evTone([72, 76, 79, 84, 88, 91], 0.07, 0.24, 1.4);
+          launchConfetti(true);
+          endEvent(r, bonus, `All pairs in ${ev.moves} flips with ${secs()}s left! +${bonus} bonus point${bonus === 1 ? "" : "s"}`);
+        }
+      } else {
+        locked = true;
+        fishTimers.push(setTimeout(() => {
+          if (round !== r) return;
+          ev.open = []; flip(a, false); flip(b, false); locked = false;
+        }, 850));
+      }
+    };
+    $("evSkip").onclick = () => { locked = true; stopFishing(); endEvent(r, 0, "Maybe next time!"); };
   }
 
   // ---------- streak celebrations ----------
@@ -952,11 +1704,25 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
   function newRound() {
     if (autoAdvanceTimer) { clearTimeout(autoAdvanceTimer); autoAdvanceTimer = null; }
     stopSparkleHunt();
+    stopToss();
+    stopFishing();
     if (currentCry) { currentCry.pause(); currentCry = null; }
-    let pool = POKEMON.filter((p) => !seen.includes(p.id));
-    if (pool.length === 0) { seen = []; caught = []; pool = POKEMON.slice(); }
+    const area = activeArea();
+    let pool, decoySrc = POKEMON;
+    if (area) {
+      // Prefer Pokémon not yet found in this area, then not seen this session, then any.
+      const all = areaPool(area), found = areaFound(area);
+      pool = all.filter((x) => !found.includes(x.id) && !seen.includes(x.id));
+      if (!pool.length) pool = all.filter((x) => !found.includes(x.id));
+      if (!pool.length) pool = all.filter((x) => !seen.includes(x.id));
+      if (!pool.length) pool = all.slice();
+      if (all.length >= 4) decoySrc = all;
+    } else {
+      pool = POKEMON.filter((p) => !seen.includes(p.id));
+      if (pool.length === 0) { seen = []; caught = []; pool = POKEMON.slice(); }
+    }
     const p = pool[Math.floor(Math.random() * pool.length)];
-    const decoys = shuffle(POKEMON.filter((x) => x.id !== p.id)).slice(0, 3);
+    const decoys = shuffle(decoySrc.filter((x) => x.id !== p.id)).slice(0, 3);
     const h2hGuesses = h2h ? 1 : effGuesses();
     round = {
       p, game: settings.game, shown: (settings.game === "silhouette" || settings.game === "cry") ? 0 : 1, extra: 0, left: h2hGuesses, total: h2hGuesses,
@@ -965,6 +1731,7 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
       shiny: !h2h && Math.random() < SHINY_CHANCE ? { stage: "hunt", sparkles: 0, imgFailed: false } : null
     };
     if (round.shiny) { const im = new Image(); im.src = shinyUrl(p.id); }
+    round.event = h2h || round.shiny ? null : rollEvent();
     render();
     preloadNext();
   }
@@ -999,6 +1766,11 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
     score.played++;
     if (won) { score.right++; score.streak++; caught.push(round.p.id); score.points += pts; round.evo = rollEvoBonus(round.p); } else { score.streak = 0; }
     if (won && round.shiny && !shinies.includes(round.p.id)) { shinies.push(round.p.id); store.set("shinies", shinies); }
+    if (won && !round.evo && !round.shiny && !round.event && caught.length < POKEMON.length && Math.random() < TOSS_CHANCE) {
+      round.toss = { stage: "throw", balls: 3, bonus: 0, text: "" };
+    }
+    const areaRes = won ? recordAdventureCatch(round.p) : null;
+    if (areaRes) { round.areaCleared = areaRes; paintScore(); }
     paintScore();
     if (won) { const b = $("sPoints"); b.classList.remove("pts-flash"); void b.offsetWidth; b.classList.add("pts-flash"); }
     const milestone = won ? streakMilestone(score.streak) : null;
@@ -1007,8 +1779,9 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
       celebrateStreak(score.streak, milestone);
     } else {
       sfx(won ? "win" : "lose");
-      if (won) launchConfetti(settings.kidMode);
+      if (won && !round.toss) launchConfetti(settings.kidMode);
     }
+    if (areaRes) celebrateArea(areaRes);
     if (won && caught.length === POKEMON.length) {
       render();
       sfx("win-all");
@@ -1125,7 +1898,9 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
 
   function render() {
     const r = round, p = r.p;
+    if (r.event && r.event.stage !== "done") return r.event.kind === "fish" ? renderFishing(r) : renderMemory(r);
     if (r.shiny && r.shiny.stage === "hunt") return renderSparkleHunt(r);
+    if (r.done && r.toss && r.toss.stage === "throw") return renderToss(r);
     const silhouetteRound = r.game === "silhouette" && !r.imgFailed;
     const cryRound = r.game === "cry";
 
@@ -1136,6 +1911,7 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
     if (!r.done) {
       const subhead = silhouetteRound ? "Guess the Pokémon from the silhouette"
         : cryRound ? "Listen carefully — then choose or type"
+        : activeArea() ? `A wild Pokémon from ${activeArea().name}`
         : "A mystery friend from the first 151";
       top = `<div class="mystery" aria-hidden="true">?</div>
         <div><h2>Who am I?</h2><p>${subhead}</p></div>`;
@@ -1182,6 +1958,7 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
         <div class="result">
           <p class="big">${r.shiny ? "✨ " : ""}${esc(p.name)}</p>
           ${r.shiny && r.won ? `<p class="shiny-caught">Shiny ${esc(p.name)} added to your collection!</p>` : ""}
+          ${r.toss && r.toss.stage === "done" ? `<p class="toss-result">${esc(r.toss.text)}</p>` : ""}
           <div class="types">${[p.type1, p.type2].filter(Boolean).map((t) => `<span class="type">${esc(t)}</span>`).join("")}</div>
           <p class="meta">Number ${p.id} of 151</p>
         </div>
@@ -1202,7 +1979,10 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
       </div>
       <div class="h2h-scores">P1&nbsp;${h2h.scores[0]}&nbsp;·&nbsp;P2&nbsp;${h2h.scores[1]}</div>
     </div>` : "";
-    card.innerHTML = h2hBar + `<div class="cardtop">${top}</div>${body}`;
+    const area = activeArea();
+    if (area) card.dataset.area = area.key; else delete card.dataset.area;
+    card.innerHTML = h2hBar + (area ? adventureStrip(area) : "") + `<div class="cardtop">${top}</div>${body}`;
+    const amb = $("advMapBtn"); if (amb) amb.onclick = () => showMap();
     r.fresh = 0;
 
     // If the picture can't load (offline, blocked), fall back to clues for this round.
@@ -1254,7 +2034,12 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
       // Auto-advance in solo mode (not h2h, not win-all, not while an evolution bonus is waiting)
       if (!h2h && !evoPending && !(r.won && caught.length === POKEMON.length)) {
         if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
-        autoAdvanceTimer = setTimeout(() => { autoAdvanceTimer = null; if (round === r) newRound(); }, r.milestone ? 4000 : 2500);
+        const toMap = r.areaCleared && r.areaCleared.kind === "clear" && r.areaCleared.next;
+        autoAdvanceTimer = setTimeout(() => {
+          autoAdvanceTimer = null;
+          if (round !== r) return;
+          if (toMap) showMap(r.areaCleared.next.key); else newRound();
+        }, r.areaCleared || r.milestone ? 4200 : 2500);
       }
     }
   }
@@ -1531,6 +2316,7 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
   }
 
   $("h2hBtn").onclick = () => { if (POKEMON.length) startH2H(); };
+  $("mapBtn").onclick = () => { if (POKEMON.length && !h2h) showMap(); };
   $("kidBtn").onclick = () => { settings.kidMode = !settings.kidMode; paintSettings(); if (POKEMON.length) newRound(); };
 
   // ---------- wager (VS mode only) ----------
@@ -1722,7 +2508,9 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; }
     // Pause a running sparkle hunt behind the Pokédex; it restarts fresh on close.
     const huntPaused = round && round.shiny && round.shiny.stage === "hunt";
     if (huntPaused) { stopSparkleHunt(); round.shiny.sparkles = 0; }
-    const close = () => { tip.remove(); overlay.remove(); if (huntPaused && round.shiny && round.shiny.stage === "hunt") render(); };
+    const fishPaused = eventActive();
+    if (fishPaused) stopFishing();
+    const close = () => { tip.remove(); overlay.remove(); if ((huntPaused && round.shiny && round.shiny.stage === "hunt") || (fishPaused && eventActive())) render(); };
 
     if (isWin) {
       overlay.querySelector("#dexAgain").onclick = () => { seen = []; caught = []; paintScore(); close(); newRound(); };
@@ -1772,7 +2560,7 @@ $("dexBtn").onclick = () => {
     throw new Error("no data from the server");
   }
 
-  load().then((rows) => { POKEMON = rows; paintScore(); newRound(); loadMusicList(); })
+  load().then((rows) => { POKEMON = rows; paintScore(); paintAdventure(); newRound(); loadMusicList(); })
     .catch((e) => { card.innerHTML = `<p class="loading">Couldn't load the Pokémon list (${esc(e.message)}). Refresh to try again.</p>`; });
 })();
 </script>
